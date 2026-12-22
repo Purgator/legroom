@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  /* picard.fr: <body> is a row flexbox that centres the page, with
+     zero-width helper elements next to it. */
+  body { margin: 0; display: flex; justify-content: center; overflow-x: hidden; background: #fff; }
+  .page { width: 100%; }
+  .helper { position: relative; }
+  footer { background: rgb(20, 30, 40); color: #eee; padding: 24px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <article id="content" style="height: 2500px">Long page content</article>
+    <footer>Footer to read comfortably</footer>
+  </div>
+  <div class="helper"></div>
+  <script>
+    // Lazy-loaded content: the page grows after load without touching <body>
+    setTimeout(() => {
+      document.getElementById("content").style.height = "3500px";
+    }, 2000);
+  </script>
+</body>
+</html>

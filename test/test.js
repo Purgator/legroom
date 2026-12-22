@@ -71,6 +71,38 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   if (article.spacer && Math.abs(article.spacerHeight - 400) > 5) { console.log("FAIL: spacer height " + article.spacerHeight + ", expected ~400 (50vh of 800)"); failures++; }
   if (article.spacer && article.spacerBg !== "rgb(20, 30, 40)") { console.log("FAIL: spacer bg " + article.spacerBg + ", expected footer color rgb(20, 30, 40)"); failures++; }
 
+  // --- Row-flexbox <body> (picard.fr layout) ---
+  await page.goto("http://localhost:8123/flex-row.html");
+  await sleep(1000);
+  const measureFlex = () => page.evaluate((id) => {
+    const spacer = document.getElementById(id);
+    const footer = document.querySelector("footer").getBoundingClientRect();
+    return {
+      spacer: !!spacer,
+      pageWidth: document.querySelector(".page").getBoundingClientRect().width,
+      gap: spacer ? Math.round(spacer.getBoundingClientRect().top - footer.bottom) : null,
+      spacerWidth: spacer ? spacer.offsetWidth : 0,
+      legroom: document.scrollingElement.scrollHeight - Math.round(footer.bottom + scrollY),
+    };
+  }, SPACER_ID);
+  const checkFlex = (label, m) => {
+    console.log(label + ":", JSON.stringify(m));
+    if (!m.spacer) { console.log("FAIL: no spacer on row-flexbox page"); failures++; return; }
+    if (m.pageWidth < 1200) { console.log("FAIL: page squeezed to " + m.pageWidth + "px"); failures++; }
+    if (m.gap !== 0) { console.log("FAIL: spacer is " + m.gap + "px away from the end of the content"); failures++; }
+    if (m.spacerWidth < 1200) { console.log("FAIL: spacer width " + m.spacerWidth); failures++; }
+    if (Math.abs(m.legroom - 400) > 5) { console.log("FAIL: legroom " + m.legroom + ", expected ~400"); failures++; }
+  };
+  checkFlex("flex-row.html", await measureFlex());
+  // Scroll into the legroom, then let the page grow: the spacer must follow
+  // the content and the scroll position must not jump.
+  await page.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight));
+  const before = await page.evaluate(() => scrollY);
+  await sleep(2000);
+  checkFlex("flex-row.html after growth", await measureFlex());
+  const after = await page.evaluate(() => scrollY);
+  if (after !== before) { console.log("FAIL: scroll position jumped from " + before + " to " + after); failures++; }
+
   // --- Built-in exception: extension store hostname ---
   await page.goto("http://chromewebstore.google.com:8123/article.html");
   await sleep(1500);
